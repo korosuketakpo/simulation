@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>投資信託シミュレーション</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --navy:#0D1B3E;--blue:#1A56DB;--blue-lt:#DBEAFE;
+  --teal:#059669;--teal-lt:#D1FAE5;
+  --amber:#D97706;--amber-lt:#FEF3C7;
+  --pink:#BE185D;--pink-lt:#FCE7F3;
+  --indigo:#4F46E5;--slate:#334155;
+  --gray1:#F8FAFC;--gray2:#E2E8F0;--gray3:#94A3B8;
+}
+body{
+  font-family:'Hiragino Kaku Gothic ProN','Meiryo UI',sans-serif;
+  background:#fff;color:var(--slate);font-size:13px;
+  line-height:1.6;padding:16px;
+}
+.header{
+  background:linear-gradient(135deg,var(--navy),#1e3a6e);
+  border-radius:10px;padding:14px 18px;margin-bottom:14px;
+  display:flex;align-items:center;gap:10px;
+}
+.header h1{font-size:14px;font-weight:700;color:#fff}
+.header p{font-size:10px;color:rgba(255,255,255,.6);margin-top:2px}
+.logo{width:32px;height:32px;background:rgba(255,255,255,.15);border-radius:8px;
+  display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+
+.bal-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.bal-card{border-radius:8px;padding:10px 12px}
+.bal-card .lbl{font-size:10px;font-weight:700;letter-spacing:.06em;opacity:.75;margin-bottom:4px}
+.bal-card .val{font-size:14px;font-weight:800}
+.bal-card .note{font-size:9px;margin-top:3px;opacity:.65}
+.bal-card.ideco{background:var(--blue-lt);color:var(--blue)}
+.bal-card.nisa{background:var(--teal-lt);color:var(--teal)}
+.bal-card.sbi{background:var(--amber-lt);color:var(--amber)}
+.bal-card.rakuten{background:var(--pink-lt);color:var(--pink)}
+
+.total-bar{background:linear-gradient(135deg,var(--navy),#1e3a6e);
+  border-radius:8px;padding:10px 16px;margin-bottom:14px;
+  display:flex;justify-content:space-between;align-items:center}
+.total-bar .tl{font-size:10px;color:rgba(255,255,255,.6)}
+.total-bar .tv{font-size:20px;font-weight:800;color:#fff;letter-spacing:-.02em}
+
+.ctrl-wrap{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.ctrl-box{background:var(--gray1);border:1px solid var(--gray2);border-radius:8px;padding:10px 12px}
+.ctrl-box label{display:block;font-size:9px;font-weight:700;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--gray3);margin-bottom:8px}
+.btn-grp{display:flex;flex-wrap:wrap;gap:4px}
+.btn{padding:3px 9px;font-size:11px;font-weight:600;border:1.5px solid var(--gray2);
+  border-radius:20px;cursor:pointer;background:#fff;color:var(--slate);transition:all .12s}
+.btn:hover{border-color:var(--blue);color:var(--blue)}
+.btn.ar{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.ap{background:var(--navy);border-color:var(--navy);color:#fff}
+
+.res-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+.res-card{border-radius:8px;padding:10px;text-align:center}
+.res-card .rl{font-size:9px;font-weight:700;opacity:.7;margin-bottom:4px}
+.res-card .rv{font-size:14px;font-weight:800}
+.res-card .rg{font-size:9px;font-weight:700;margin-top:2px}
+.res-card .rn{font-size:9px;opacity:.6;margin-top:1px}
+.res-card.ideco{background:var(--blue-lt);color:var(--blue)}
+.res-card.nisa{background:var(--teal-lt);color:var(--teal)}
+.res-card.sbi{background:var(--amber-lt);color:var(--amber)}
+.res-card.rakuten{background:var(--pink-lt);color:var(--pink)}
+
+.res-total{background:linear-gradient(135deg,var(--indigo),#6366f1);
+  border-radius:8px;padding:12px 16px;display:flex;
+  justify-content:space-between;align-items:center;color:#fff;margin-bottom:14px}
+.res-total .rtl{font-size:10px;opacity:.7}
+.res-total .rtv{font-size:24px;font-weight:800;letter-spacing:-.02em}
+.res-total .rtg{font-size:11px;font-weight:700;color:#a5f3fc}
+
+.chart-wrap{position:relative;height:240px;margin-bottom:14px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:6px;font-size:11px;color:var(--gray3)}
+.ld{width:20px;height:3px;border-radius:2px;display:inline-block;vertical-align:middle;margin-right:4px}
+
+.tbl-outer{overflow-x:auto;border-radius:8px;border:1px solid var(--gray2);margin-bottom:14px}
+table{width:100%;border-collapse:collapse;font-size:11px}
+thead th{padding:8px 10px;text-align:center;font-weight:700;font-size:10px;white-space:nowrap}
+tbody td{padding:6px 10px;text-align:right;border-bottom:1px solid var(--gray2);white-space:nowrap}
+tbody td:first-child,tbody td:nth-child(2){text-align:center}
+tbody tr:last-child td{border-bottom:none}
+tbody tr.cur td{font-weight:700;background:#EFF6FF}
+tbody tr.fv td{font-weight:600;background:#FAFBFF}
+tbody tr:hover td{background:var(--blue-lt)!important}
+.th-p,.th-a{background:var(--slate);color:#fff}
+.th-i{background:var(--blue);color:#fff}
+.th-n{background:var(--teal);color:#fff}
+.th-s{background:var(--amber);color:#fff}
+.th-r{background:var(--pink);color:#fff}
+.th-t{background:var(--indigo);color:#fff}
+.td-i{color:var(--blue)}.td-n{color:var(--teal)}
+.td-s{color:var(--amber)}.td-r{color:var(--pink)}
+.td-t{color:var(--indigo);font-weight:700}
+
+.mtabs{display:flex;gap:5px;margin-bottom:10px;flex-wrap:wrap}
+.mtab{padding:4px 12px;border-radius:20px;font-size:11px;font-weight:700;
+  cursor:pointer;border:2px solid;transition:all .12s}
+.mt-i{border-color:var(--blue);color:var(--blue)}.mt-i.active{background:var(--blue);color:#fff}
+.mt-n{border-color:var(--teal);color:var(--teal)}.mt-n.active{background:var(--teal);color:#fff}
+.mt-s{border-color:var(--amber);color:var(--amber)}.mt-s.active{background:var(--amber);color:#fff}
+.mt-r{border-color:var(--pink);color:var(--pink)}.mt-r.active{background:var(--pink);color:#fff}
+.ht{width:100%;border-collapse:collapse;font-size:10px}
+.ht th{padding:6px 8px;text-align:center;font-weight:700;white-space:nowrap}
+.ht td{padding:5px 8px;text-align:right;white-space:nowrap;border:2px solid #fff;border-radius:3px}
+.ht td:first-child{text-align:center;background:var(--gray1)!important;color:var(--slate);font-weight:600}
+
+.section-title{font-size:11px;font-weight:700;color:var(--navy);
+  margin:14px 0 8px;padding-bottom:5px;border-bottom:2px solid var(--blue-lt)}
+.footnote{font-size:9px;color:var(--gray3);margin-top:12px;line-height:1.6;
+  padding-top:8px;border-top:1px solid var(--gray2)}
+
+.upd-form{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+.ig label{display:block;font-size:9px;font-weight:700;color:var(--gray3);margin-bottom:4px}
+.ig input{width:100%;padding:5px 7px;font-size:11px;border:1px solid var(--gray2);
+  border-radius:6px;outline:none;font-family:inherit}
+.ig input:focus{border-color:var(--blue)}
+.upd-btn{width:100%;padding:7px;font-size:11px;font-weight:700;
+  background:linear-gradient(135deg,var(--blue),var(--indigo));
+  color:#fff;border:none;border-radius:6px;cursor:pointer}
+
+@media(max-width:600px){
+  .bal-grid,.res-grid,.upd-form{grid-template-columns:repeat(2,1fr)}
+  .ctrl-wrap{grid-template-columns:1fr}
+  .res-total .rtv{font-size:18px}
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">💹</div>
+  <div>
+    <h1>投資信託 将来シミュレーション</h1>
+    <p>iDeCo（+23,000円/月）・NISA（+100,000円/月）・SBI・楽天　4口座複利運用</p>
+  </div>
+</div>
+
+<!-- 残高更新フォーム -->
+<div class="section-title">現在の口座残高（編集可能）</div>
+<div class="upd-form">
+  <div class="ig"><label>iDeCo（円）</label><input type="number" id="in-ideco" value="8004000" step="10000"></div>
+  <div class="ig"><label>NISA（円）</label><input type="number" id="in-nisa" value="3700000" step="10000"></div>
+  <div class="ig"><label>SBI（円）</label><input type="number" id="in-sbi" value="4020000" step="10000"></div>
+  <div class="ig"><label>楽天（円）</label><input type="number" id="in-rakuten" value="3820000" step="10000"></div>
+</div>
+<button class="upd-btn" onclick="applyBalances()">残高を更新してシミュレーションに反映する</button>
+
+<!-- 残高カード -->
+<div class="bal-grid" style="margin-top:10px">
+  <div class="bal-card ideco"><div class="lbl">iDeCo</div><div class="val" id="bv-ideco">8,004,000</div><div class="note">毎月+23,000円積立</div></div>
+  <div class="bal-card nisa"><div class="lbl">NISA</div><div class="val" id="bv-nisa">3,700,000</div><div class="note">毎月+100,000円積立</div></div>
+  <div class="bal-card sbi"><div class="lbl">SBI</div><div class="val" id="bv-sbi">4,020,000</div><div class="note">保有継続</div></div>
+  <div class="bal-card rakuten"><div class="lbl">楽天</div><div class="val" id="bv-rakuten">3,820,000</div><div class="note">保有継続</div></div>
+</div>
+<div class="total-bar">
+  <div><div class="tl">現在の合計資産（45歳）</div><div class="tv" id="tnv">19,544,000 円</div></div>
+  <div style="text-align:right"><div class="tl">月次積立合計</div><div style="color:rgba(255,255,255,.8);font-size:12px;margin-top:2px">+123,000円/月</div></div>
+</div>
+
+<!-- コントロール -->
+<div class="section-title">シミュレーション設定</div>
+<div class="ctrl-wrap">
+  <div class="ctrl-box"><label>年利を選択</label><div class="btn-grp" id="rg"></div></div>
+  <div class="ctrl-box"><label>期間を選択</label><div class="btn-grp" id="pg"></div></div>
+</div>
+
+<!-- 結果カード -->
+<div class="res-grid">
+  <div class="res-card ideco"><div class="rl">iDeCo +2.3万/月</div><div class="rv" id="rv-ideco">—</div><div class="rn">積立あり</div><div class="rg" id="rg-ideco"></div></div>
+  <div class="res-card nisa"><div class="rl">NISA +10万/月</div><div class="rv" id="rv-nisa">—</div><div class="rn">積立あり</div><div class="rg" id="rg-nisa"></div></div>
+  <div class="res-card sbi"><div class="rl">SBI</div><div class="rv" id="rv-sbi">—</div><div class="rn">保有継続</div><div class="rg" id="rg-sbi"></div></div>
+  <div class="res-card rakuten"><div class="rl">楽天</div><div class="rv" id="rv-rakuten">—</div><div class="rn">保有継続</div><div class="rg" id="rg-rakuten"></div></div>
+</div>
+<div class="res-total">
+  <div><div class="rtl" id="rt-label">—</div><div class="rtv" id="rt-val">—</div><div style="font-size:10px;opacity:.6" id="rt-rate"></div></div>
+  <div style="text-align:right"><div class="rtl">現在比 増加額</div><div class="rtg" id="rt-gain">—</div><div style="font-size:9px;opacity:.5;margin-top:2px" id="rt-age"></div></div>
+</div>
+
+<!-- グラフ -->
+<div class="section-title">資産推移グラフ（5 / 7 / 10 / 15%）</div>
+<div class="legend">
+  <span><span class="ld" style="background:#6366f1"></span>5%</span>
+  <span><span class="ld" style="background:#1A56DB"></span>7%</span>
+  <span><span class="ld" style="background:#059669"></span>10%</span>
+  <span><span class="ld" style="background:#BE185D"></span>15%</span>
+  <span style="margin-left:auto;font-size:10px">4口座合計（万円）</span>
+</div>
+<div class="chart-wrap"><canvas id="mainChart" aria-label="年利別合計資産推移グラフ"></canvas></div>
+
+<!-- 詳細テーブル -->
+<div class="section-title">詳細シミュレーション表　<span id="tbl-sub" style="font-weight:400;font-size:10px;color:var(--gray3)"></span></div>
+<div class="tbl-outer">
+  <table>
+    <thead><tr>
+      <th class="th-p">期間</th><th class="th-a">年齢</th>
+      <th class="th-i">iDeCo<br><span style="font-weight:400;font-size:9px">+2.3万/月</span></th>
+      <th class="th-n">NISA<br><span style="font-weight:400;font-size:9px">+10万/月</span></th>
+      <th class="th-s">SBI<br><span style="font-weight:400;font-size:9px">保有継続</span></th>
+      <th class="th-r">楽天<br><span style="font-weight:400;font-size:9px">保有継続</span></th>
+      <th class="th-t">合計（円）</th>
+    </tr></thead>
+    <tbody id="tbl-body"></tbody>
+  </table>
+</div>
+
+<!-- ヒートマップ -->
+<div class="section-title">口座別ヒートマップ（年利 × 期間）</div>
+<div class="mtabs">
+  <button class="mtab mt-i active" onclick="showMatrix('ideco')">iDeCo</button>
+  <button class="mtab mt-n" onclick="showMatrix('nisa')">NISA</button>
+  <button class="mtab mt-s" onclick="showMatrix('sbi')">SBI</button>
+  <button class="mtab mt-r" onclick="showMatrix('rakuten')">楽天</button>
+</div>
+<div class="tbl-outer">
+  <table class="ht"><thead id="hh"></thead><tbody id="hb"></tbody></table>
+</div>
+
+<div class="footnote">
+  ※ 税制優遇・運用手数料は考慮していません。参考値です。<br>
+  iDeCo：残高＋毎月23,000円　NISA：残高＋毎月100,000円　SBI／楽天：保有継続　月次複利計算
+</div>
+
+<script>
+const RATES=[5,6,7,8,9,10,11,12,13,14,15];
+const PERIODS=Array.from({length:21},(_,i)=>i);
+const AGE0=45,M_I=23000,M_N=100000;
+let B={ideco:8004000,nisa:3700000,sbi:4020000,rakuten:3820000};
+let selRate=7,selPeriod=10,chart=null,curMat='ideco';
+
+function cI(y,r){let b=B.ideco,rt=r/100;for(let i=0;i<y*12;i++)b=b*(1+rt/12)+M_I;return Math.round(b);}
+function cN(y,r){let b=B.nisa,rt=r/100;for(let i=0;i<y*12;i++)b=b*(1+rt/12)+M_N;return Math.round(b);}
+function cS(k,y,r){return Math.round(B[k]*Math.pow(1+r/100,y));}
+function aV(y,r){const v={ideco:cI(y,r),nisa:cN(y,r),sbi:cS('sbi',y,r),rakuten:cS('rakuten',y,r)};v.total=v.ideco+v.nisa+v.sbi+v.rakuten;return v;}
+function gV(k,y,r){if(k==='ideco')return cI(y,r);if(k==='nisa')return cN(y,r);return cS(k,y,r);}
+function fmt(v){if(v>=1e8){const o=Math.floor(v/1e8),m=Math.floor((v%1e8)/1e4);return m?o+'億'+m.toLocaleString()+'万':o+'億円';}if(v>=1e4)return Math.floor(v/1e4).toLocaleString()+'万円';return v.toLocaleString()+'円';}
+function pct(n,b){return((n-b)/b*100).toFixed(1)+'%';}
+function tN(){return Object.values(B).reduce((a,b)=>a+b,0);}
+
+function applyBalances(){
+  ['ideco','nisa','sbi','rakuten'].forEach(k=>{
+    const v=parseInt(document.getElementById('in-'+k).value)||0;B[k]=v;
+    document.getElementById('bv-'+k).textContent=v.toLocaleString();
+  });
+  document.getElementById('tnv').textContent=tN().toLocaleString()+' 円';
+  refreshAll();if(chart){[5,7,10,15].forEach((r,i)=>{chart.data.datasets[i].data=PERIODS.map(y=>Math.round(aV(y,r).total/1e4));});chart.update();}
+  showMatrix(curMat);
+}
+
+function buildCtrl(){
+  const rg=document.getElementById('rg');
+  RATES.forEach(r=>{const b=document.createElement('button');b.className='btn'+(r===selRate?' ar':'');b.textContent=r+'%';b.id='rb-'+r;b.onclick=()=>{selRate=r;refreshAll();};rg.appendChild(b);});
+  const pg=document.getElementById('pg');
+  PERIODS.forEach(y=>{const b=document.createElement('button');b.className='btn'+(y===selPeriod?' ap':'');b.textContent=y===0?'現在':y+'年後（'+(AGE0+y)+'歳）';b.id='pb-'+y;b.onclick=()=>{selPeriod=y;refreshAll();};pg.appendChild(b);});
+}
+function updBtn(){
+  document.querySelectorAll('.btn').forEach(b=>b.classList.remove('ar','ap'));
+  const rb=document.getElementById('rb-'+selRate);if(rb)rb.classList.add('ar');
+  const pb=document.getElementById('pb-'+selPeriod);if(pb)pb.classList.add('ap');
+}
+function updRes(){
+  const v=aV(selPeriod,selRate),tn=tN();
+  ['ideco','nisa','sbi','rakuten'].forEach(k=>{
+    document.getElementById('rv-'+k).textContent=fmt(v[k]);
+    document.getElementById('rg-'+k).textContent='+'+fmt(v[k]-B[k])+'('+pct(v[k],B[k])+')';
+  });
+  document.getElementById('rt-label').textContent=selPeriod===0?'現在（'+AGE0+'歳）の合計資産':selPeriod+'年後（'+(AGE0+selPeriod)+'歳）の合計資産';
+  document.getElementById('rt-val').textContent=v.total.toLocaleString()+'円';
+  document.getElementById('rt-rate').textContent='年利 '+selRate+'% 複利運用';
+  document.getElementById('rt-gain').textContent='+'+fmt(v.total-tn)+'（'+pct(v.total,tn)+'）';
+  document.getElementById('rt-age').textContent=selPeriod===0?'現在':AGE0+'歳 → '+(AGE0+selPeriod)+'歳';
+}
+function updTbl(){
+  const tb=document.getElementById('tbl-body');tb.innerHTML='';
+  document.getElementById('tbl-sub').textContent='年利 '+selRate+'% 全期間一覧';
+  PERIODS.forEach(y=>{
+    const v=aV(y,selRate),tr=document.createElement('tr');
+    if(y===0)tr.className='cur';else if(y%5===0)tr.className='fv';
+    const hi=y===selPeriod?'background:#EFF6FF;':'';
+    tr.innerHTML=`<td style="${hi}">${y===0?'現在':y+'年後'}</td><td style="${hi}">${y===0?AGE0+'歳（現在）':(AGE0+y)+'歳'}</td>
+      <td class="td-i" style="${hi}">${v.ideco.toLocaleString()}</td><td class="td-n" style="${hi}">${v.nisa.toLocaleString()}</td>
+      <td class="td-s" style="${hi}">${v.sbi.toLocaleString()}</td><td class="td-r" style="${hi}">${v.rakuten.toLocaleString()}</td>
+      <td class="td-t" style="${hi}">${v.total.toLocaleString()}</td>`;
+    tb.appendChild(tr);
+  });
+}
+function buildChart(){
+  const ctx=document.getElementById('mainChart').getContext('2d');
+  const SR=[5,7,10,15],colors=['#6366f1','#1A56DB','#059669','#BE185D'];
+  chart=new Chart(ctx,{type:'line',
+    data:{labels:PERIODS.map(y=>y===0?'現在':y+'年後'),
+      datasets:SR.map((r,i)=>{return{label:r+'%',data:PERIODS.map(y=>Math.round(aV(y,r).total/1e4)),
+        borderColor:colors[i],backgroundColor:colors[i]+'18',borderWidth:2,
+        pointRadius:2,pointHoverRadius:5,tension:0.35,fill:false};})},
+    options:{responsive:true,maintainAspectRatio:false,
+      interaction:{mode:'index',intersect:false},
+      plugins:{legend:{display:false},
+        tooltip:{callbacks:{label:c=>' '+c.dataset.label+': '+c.raw.toLocaleString()+'万円'}}},
+      scales:{
+        x:{grid:{color:'rgba(0,0,0,.04)'},ticks:{font:{size:10},color:'#94A3B8',maxRotation:45}},
+        y:{grid:{color:'rgba(0,0,0,.04)'},ticks:{font:{size:10},color:'#94A3B8',callback:v=>v.toLocaleString()+'万'}}
+      }
+    }
+  });
+}
+const AM={ideco:{label:'iDeCo',color:'#1A56DB',light:'#DBEAFE'},nisa:{label:'NISA',color:'#059669',light:'#D1FAE5'},
+  sbi:{label:'SBI',color:'#D97706',light:'#FEF3C7'},rakuten:{label:'楽天',color:'#BE185D',light:'#FCE7F3'}};
+const HL={ideco:[219,234,254],nisa:[209,250,229],sbi:[254,243,199],rakuten:[252,231,243]};
+const HD={ideco:[29,78,216],nisa:[5,95,70],sbi:[146,64,14],rakuten:[131,24,67]};
+function hc(t,k){const l=HL[k],d=HD[k];return`rgb(${Math.round(l[0]+(d[0]-l[0])*t)},${Math.round(l[1]+(d[1]-l[1])*t)},${Math.round(l[2]+(d[2]-l[2])*t)})`;}
+function showMatrix(key){
+  curMat=key;
+  document.querySelectorAll('.mtab').forEach(t=>t.classList.remove('active'));
+  document.querySelector('.mt-'+{ideco:'i',nisa:'n',sbi:'s',rakuten:'r'}[key]).classList.add('active');
+  const m=AM[key];
+  const vals=PERIODS.slice(1).flatMap(y=>RATES.map(r=>gV(key,y,r)));
+  const vmin=Math.min(...vals),vmax=Math.max(...vals);
+  document.getElementById('hh').innerHTML='<tr><th style="background:#334155;color:#fff;padding:6px 8px">期間</th>'+
+    RATES.map(r=>`<th style="background:${m.color};color:#fff;padding:6px 8px">${r}%</th>`).join('')+'</tr>';
+  const hb=document.getElementById('hb');hb.innerHTML='';
+  PERIODS.forEach(y=>{
+    const tr=document.createElement('tr');
+    let cells=`<td>${y===0?'現在（45歳）':y+'年後（'+(AGE0+y)+'歳）'}</td>`;
+    RATES.forEach(r=>{
+      const v=gV(key,y,r);
+      let bg,fg;
+      if(y===0){bg=m.light;fg=m.color;}
+      else{const t=(v-vmin)/(vmax-vmin);bg=hc(t,key);fg=t>0.55?'#fff':'#1e293b';}
+      cells+=`<td style="background:${bg};color:${fg};font-weight:${y===0?700:400}">${v.toLocaleString()}</td>`;
+    });
+    tr.innerHTML=cells;hb.appendChild(tr);
+  });
+}
+function refreshAll(){updBtn();updRes();updTbl();}
+buildCtrl();refreshAll();buildChart();showMatrix('ideco');
+</script>
+</body>
+</html>
